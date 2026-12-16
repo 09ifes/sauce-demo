@@ -41,3 +41,10 @@ Feature: Order confirmation
     When I choose Back Home
     Then I should be on the products page
     And every product should offer "Add to cart"
+
+  # Scenarios tagged @known-defect fail until the defect is fixed. See docs/KNOWN_DEFECTS.md.
+  @BRV-010 @business-rule @known-defect @DEF-008
+  Scenario: BRV-010 A confirmation is not shown when no order was placed
+    Given I am logged in
+    When I go directly to the order confirmation page
+    Then no order confirmation should be displayed

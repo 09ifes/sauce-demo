@@ -39,9 +39,9 @@ Use `verify`, not `test`: the suite runs in the integration-test phase. The repo
 `target/site/serenity/index.html`, including when tests fail.
 
 Scenarios and features can also be run from IntelliJ's Cucumber plugin. Chrome opens visibly by default and the
-console logs `[BROWSER] Started ...` for every scenario. The plugin ignores the runner's tag filter, so known defects
-live in their own `known_defects.feature` files: running a whole regression feature does not include them, but
-running a whole folder does.
+console logs `[BROWSER] Started ...` for every scenario. The plugin ignores the runner's tag filter, so running a whole
+feature or folder also runs its `@known-defect` scenarios, which fail. To leave them out, add
+`--tags "not @known-defect"` to that run configuration's program arguments.
 
 ## Architecture
 
@@ -55,7 +55,7 @@ Feature files      src/test/resources/features/<requirement area>   what is test
 ```
 
 `src/test/java/common` holds hooks, parameter types and the page registry. `src/test/java/utils` holds configuration,
-waits, money arithmetic and test data.
+waits, data table parsing and test data.
 
 ## Conventions
 
@@ -72,8 +72,8 @@ To add a scenario:
 2. Give it the next free ID in its category, as a tag and at the start of the title, plus the category tag.
 3. Add it to `docs/TRACEABILITY.md`.
 
-Prefer extending an existing journey to adding a scenario, and add variations as data table rows. Known defects go in
-that area's `known_defects.feature`, so that they cannot block a journey.
+Prefer extending an existing journey to adding a scenario, and add variations as data table rows. A known defect gets its
+own scenario at the end of that area's feature, tagged `@known-defect` and `@DEF-nnn`, so that it cannot block a journey.
 
 ## Design decisions
 

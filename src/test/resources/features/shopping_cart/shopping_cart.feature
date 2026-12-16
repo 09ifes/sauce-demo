@@ -89,3 +89,22 @@ Feature: Shopping cart
     When I choose All Items from the menu
     And I open the cart
     Then the cart should have no items
+
+  # Scenarios tagged @known-defect fail until the defect is fixed. See docs/KNOWN_DEFECTS.md.
+  @BRV-005 @business-rule @known-defect @DEF-002
+  Scenario: BRV-005 Reset App State also resets the product buttons
+    Given I have added these products to the cart:
+      | Sauce Labs Backpack   |
+      | Sauce Labs Bike Light |
+    When I reset the app state
+    Then the cart badge should be empty
+    And every product should offer "Add to cart"
+
+  @BRV-006 @business-rule @known-defect @DEF-003
+  Scenario: BRV-006 A cart is not visible to the next user of the browser
+    Given I have added these products to the cart:
+      | Sauce Labs Backpack   |
+      | Sauce Labs Bike Light |
+    When I log out
+    And I log back in as "visual_user"
+    Then the cart badge should be empty

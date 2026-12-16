@@ -52,11 +52,11 @@ A scenario is categorised by its main purpose. Because scenarios are end-to-end 
 
 | Requirement | Scenario | Category | Title | Defect | Feature |
 |---|---|---|---|---|---|
-| REQ-002 | EH-003 | Error handling | A product that does not exist cannot be purchased | DEF-001 | `product_catalogue/known_defects.feature` |
-| REQ-003 | BRV-005 | Business rule | Reset App State also resets the product buttons | DEF-002 | `shopping_cart/known_defects.feature` |
-| REQ-003 | BRV-006 | Business rule | A cart is not visible to the next user of the browser | DEF-003 | `shopping_cart/known_defects.feature` |
-| REQ-004 | BRV-007 | Business rule | Checkout cannot start with an empty cart | DEF-004 | `checkout/known_defects.feature` |
-| REQ-004 | BRV-008 | Business rule | The overview cannot be reached without customer information | DEF-005 | `checkout/known_defects.feature` |
-| REQ-004 | BRV-009 | Business rule | The item total is displayed to two decimal places | DEF-007 | `checkout/known_defects.feature` |
-| REQ-004 | IDV-004 | Input and data validation | A <field> made only of spaces is rejected | DEF-006 | `checkout/known_defects.feature` |
-| REQ-005 | BRV-010 | Business rule | A confirmation is not shown when no order was placed | DEF-008 | `order_confirmation/known_defects.feature` |
+| REQ-002 | EH-003 | Error handling | A product that does not exist cannot be added to the cart | DEF-001 | `product_catalogue/product_catalogue.feature` |
+| REQ-003 | BRV-005 | Business rule | Reset App State also resets the product buttons | DEF-002 | `shopping_cart/shopping_cart.feature` |
+| REQ-003 | BRV-006 | Business rule | A cart is not visible to the next user of the browser | DEF-003 | `shopping_cart/shopping_cart.feature` |
+| REQ-004 | BRV-007 | Business rule | Checkout cannot start with an empty cart | DEF-004 | `checkout/checkout.feature` |
+| REQ-004 | BRV-008 | Business rule | The overview cannot be reached without customer information | DEF-005 | `checkout/checkout.feature` |
+| REQ-004 | BRV-009 | Business rule | The item total is displayed to two decimal places | DEF-007 | `checkout/checkout.feature` |
+| REQ-004 | IDV-004 | Input and data validation | A <field> made only of spaces is rejected | DEF-006 | `checkout/checkout.feature` |
+| REQ-005 | BRV-010 | Business rule | A confirmation is not shown when no order was placed | DEF-008 | `order_confirmation/order_confirmation.feature` |

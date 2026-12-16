@@ -104,3 +104,10 @@ Feature: Product catalogue
     Then I should see the details for "ITEM NOT FOUND"
     When I go back to the products
     Then 6 products should be listed
+
+  # Scenarios tagged @known-defect fail until the defect is fixed. See docs/KNOWN_DEFECTS.md.
+  @EH-003 @error-handling @known-defect @DEF-001
+  Scenario: EH-003 A product that does not exist cannot be added to the cart
+    When I request product details with the query "?id=999"
+    Then I should see the details for "ITEM NOT FOUND"
+    And I should not be able to add the product to the cart
