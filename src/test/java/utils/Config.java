@@ -24,6 +24,11 @@ public final class Config {
         return environment().getProperty("sauce.user", "standard_user");
     }
 
+    /** Before and after screenshots for each step; turn off with -Dstep.screenshots=false for a faster run. */
+    public static boolean stepScreenshots() {
+        return environment().getPropertyAsBoolean("step.screenshots", true);
+    }
+
     public static Duration timeout() {
         return Duration.ofMillis(environment().getPropertyAsInteger("webdriver.wait.for.timeout", 15000));
     }

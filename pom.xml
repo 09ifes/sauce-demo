@@ -29,6 +29,7 @@
         <headless.mode>false</headless.mode>
         <sauce.user>standard_user</sauce.user>
         <serenity.take.screenshots>FOR_FAILURES</serenity.take.screenshots>
+        <step.screenshots>true</step.screenshots>
     </properties>
 
     <dependencies>
@@ -108,6 +109,7 @@
                         <headless.mode>${headless.mode}</headless.mode>
                         <sauce.user>${sauce.user}</sauce.user>
                         <serenity.take.screenshots>${serenity.take.screenshots}</serenity.take.screenshots>
+                        <step.screenshots>${step.screenshots}</step.screenshots>
                     </systemPropertyVariables>
                 </configuration>
                 <executions>

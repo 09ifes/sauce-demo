@@ -32,7 +32,7 @@ Quote `-D` arguments in PowerShell.
 | One scenario | `mvn clean verify "-Dcucumber.filter.tags=@CUJ-005"` |
 | Known defects (expected to fail) | `mvn clean verify -Pknown-defects` |
 | Without a visible browser (for CI) | `mvn clean verify "-Dheadless.mode=true"` |
-| Screenshot every step (about 2.5x slower) | `mvn clean verify "-Dserenity.take.screenshots=AFTER_EACH_STEP"` |
+| Faster run, without step screenshots | `mvn clean verify "-Dstep.screenshots=false"` |
 | Test as another user | `mvn clean verify "-Dsauce.user=problem_user"` |
 
 Use `verify`, not `test`: the suite runs in the integration-test phase. The report is written to
@@ -96,6 +96,9 @@ that area's `known_defects.feature`, so that they cannot block a journey.
   passes it on to JUnit, and the Maven `serenity-check` goal fails the build as a backstop. Keep both.
 - **Navigation:** an action that leaves for a known page waits for that page before returning, because Serenity's
   waits keep the element they first found and would otherwise sit on a stale header for the full timeout.
+- **Evidence:** every Gherkin step in the report has a before and an after screenshot, added by `StepScreenshotHooks`.
+  Serenity's `BEFORE_AND_AFTER_EACH_STEP` setting drops repeated images, so most steps would have only one. A failure
+  also gets a shot at the point it happened. A table step has one pair for the whole table.
 - **Money:** test arithmetic uses `BigDecimal`.
 - **Known defects:** these tests assert the correct behaviour and are excluded from the regression run, rather than
   being weakened to pass. When one starts passing, remove its `@known-defect` tag.
