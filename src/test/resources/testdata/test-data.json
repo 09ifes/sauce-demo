@@ -1,0 +1,4 @@
+{
+  "password": "secret_sauce",
+  "customer": { "firstName": "Alex", "lastName": "Tester", "postalCode": "SW1A 1AA" }
+}

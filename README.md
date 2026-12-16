@@ -1,0 +1,105 @@
+# SauceDemo functional test automation
+
+Functional UI test framework for [SauceDemo](https://www.saucedemo.com/), built with Java, Selenium, Serenity BDD,
+Cucumber, JUnit 4 and Maven. The regression suite is 14 end-to-end scenarios across five business requirements,
+with 8 further scenarios that document known defects.
+
+- [Traceability matrix](docs/TRACEABILITY.md)
+- [Known defects](docs/KNOWN_DEFECTS.md)
+
+## Stack
+
+| Tool | Version |
+|---|---|
+| Java | 21 |
+| Maven | 3.8.1 |
+| Serenity BDD | 4.1.20 (brings Selenium 4.21.0 and Cucumber 7.17.0) |
+| JUnit | 4.13.2 |
+| Browser | Installed Google Chrome; chromedriver is resolved automatically |
+
+Check that `mvn -v` reports Java 21 before running.
+
+## Running
+
+Quote `-D` arguments in PowerShell.
+
+| Purpose | Command |
+|---|---|
+| Regression suite | `mvn clean verify` |
+| Smoke tests | `mvn clean verify "-Dcucumber.filter.tags=@smoke and not @known-defect"` |
+| One requirement | `mvn clean verify "-Dcucumber.filter.tags=@REQ-003 and not @known-defect"` |
+| One category | `mvn clean verify "-Dcucumber.filter.tags=@business-rule and not @known-defect"` |
+| One scenario | `mvn clean verify "-Dcucumber.filter.tags=@CUJ-005"` |
+| Known defects (expected to fail) | `mvn clean verify -Pknown-defects` |
+| Without a visible browser (for CI) | `mvn clean verify "-Dheadless.mode=true"` |
+| Screenshot every step (about 2.5x slower) | `mvn clean verify "-Dserenity.take.screenshots=AFTER_EACH_STEP"` |
+| Test as another user | `mvn clean verify "-Dsauce.user=problem_user"` |
+
+Use `verify`, not `test`: the suite runs in the integration-test phase. The report is written to
+`target/site/serenity/index.html`, including when tests fail.
+
+Scenarios and features can also be run from IntelliJ's Cucumber plugin. Chrome opens visibly by default and the
+console logs `[BROWSER] Started ...` for every scenario. The plugin ignores the runner's tag filter, so known defects
+live in their own `known_defects.feature` files: running a whole regression feature does not include them, but
+running a whole folder does.
+
+## Architecture
+
+```
+Feature files      src/test/resources/features/<requirement area>   what is tested
+  Step definitions src/test/java/saucedemo/steps                    Gherkin to actions and checks
+    Step libraries src/test/java/saucedemo/stepLib/actions          what the user does, no assertions
+                   src/test/java/saucedemo/stepLib/checks           what should be true, no interactions
+      Page objects src/test/java/saucedemo/pages                    @FindBy elements and interactions, no assertions
+        Selenium WebDriver, managed by Serenity
+```
+
+`src/test/java/common` holds hooks, parameter types and the page registry. `src/test/java/utils` holds configuration,
+waits, money arithmetic and test data.
+
+## Conventions
+
+| Category | ID | Tag |
+|---|---|---|
+| Core user journey | `CUJ-nnn` | `@core-user-journey` |
+| Business rule validation | `BRV-nnn` | `@business-rule` |
+| Input and data validation | `IDV-nnn` | `@input-data-validation` |
+| Error handling | `EH-nnn` | `@error-handling` |
+
+To add a scenario:
+
+1. Put it in the feature folder for its requirement. The feature carries the `@REQ-nnn` tag.
+2. Give it the next free ID in its category, as a tag and at the start of the title, plus the category tag.
+3. Add it to `docs/TRACEABILITY.md`.
+
+Prefer extending an existing journey to adding a scenario, and add variations as data table rows. Known defects go in
+that area's `known_defects.feature`, so that they cannot block a journey.
+
+## Design decisions
+
+- **End-to-end flows:** scenarios cover many steps and checks to keep runs short. A scenario stops at its first
+  failure, so later checks in it are not evaluated until that is fixed. Table checks name the case that failed.
+- **Isolation:** each scenario gets a new browser and profile, so there is no shared cart or session. Within a
+  scenario the cart persists on purpose. Consecutive scenarios often add the same product, which can look like a
+  carried-over cart when watching a run.
+- **Actions and checks:** an action never asserts and a check never changes the application. Step definitions
+  combine the two, for example adding a product and then checking that its button changed.
+- **Elements:** pages declare `@FindBy` `WebElementFacade` fields and use Serenity's own methods on them.
+- **Waiting:** `@FindBy` fields wait up to 5 seconds. Use `isCurrentlyVisible()` for absence, as it
+  does not wait. Assertions poll, and "must not happen" checks must hold for a short window.
+- **No silent passes:** Serenity 4.1.20 can swallow a failure inside a step library. `FailurePropagationHooks`
+  passes it on to JUnit, and the Maven `serenity-check` goal fails the build as a backstop. Keep both.
+- **Money:** test arithmetic uses `BigDecimal`.
+- **Known defects:** these tests assert the correct behaviour and are excluded from the regression run, rather than
+  being weakened to pass. When one starts passing, remove its `@known-defect` tag.
+- **Installed browser:** Selenium 4.21 cannot read Chrome's version on Windows 11 builds without `wmic`, so
+  `BrowserSetupHooks` stops it downloading a separate Chrome. Keep Chrome up to date, as the driver resolved in that
+  case is the latest stable one.
+
+## Scope
+
+- SauceDemo has no search box. Finding products is covered through browsing and the sort/filter dropdown.
+- Cart quantities cannot be edited in the application, so cart editing means adding and removing items.
+- The PDF receipt is checked for creation, file type and file name. Its contents are not parsed.
+- Out of scope: other browsers, mobile layouts, visual, accessibility, performance and security testing.
+- The target is a public third-party demo, so content changes or outages there can fail the suite.
