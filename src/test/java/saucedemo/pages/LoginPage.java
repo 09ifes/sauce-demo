@@ -18,8 +18,8 @@ public class LoginPage extends PageObject {
     private WebElementFacade loginButton;
 
     public void enterCredentials(String username, String password) {
-        usernameField.type(username);
-        passwordField.type(password);
+        usernameField.waitUntilVisible().type(username);
+        passwordField.waitUntilVisible().type(password);
     }
 
     public List<String> enteredCredentials() {
@@ -27,7 +27,7 @@ public class LoginPage extends PageObject {
     }
 
     public void clickLogin() {
-        loginButton.click();
+        loginButton.waitUntilClickable().click();
     }
 
     public boolean isDisplayedToUser() {
@@ -35,6 +35,6 @@ public class LoginPage extends PageObject {
     }
 
     public String passwordFieldType() {
-        return passwordField.getAttribute("type");
+        return passwordField.waitUntilVisible().getAttribute("type");
     }
 }

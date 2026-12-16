@@ -26,6 +26,7 @@ public class CatalogueActions {
 
     public void backToProducts() {
         details.backToProducts();
+        inventory.waitUntilLoaded();
     }
 
     public void visitDetails(String query) {

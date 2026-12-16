@@ -32,5 +32,6 @@ public class CartActions {
 
     public void continueShopping() {
         cart.continueShopping();
+        inventory.waitUntilLoaded();
     }
 }

@@ -46,13 +46,14 @@ public class CheckoutCompletePage extends PageObject {
     }
 
     public void backHome() {
-        backHomeButton.click();
+        confirmationHeading.waitUntilVisible(); // product details has an identical button
+        backHomeButton.waitUntilClickable().click();
     }
 
     public void generateReceipt() {
         receiptButton.waitUntilVisible();
         evaluateJavascript(CAPTURE_DOWNLOAD);
-        receiptButton.click();
+        receiptButton.waitUntilClickable().click();
     }
 
     public String receiptHeader() {

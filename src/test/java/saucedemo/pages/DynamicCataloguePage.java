@@ -35,10 +35,12 @@ public class DynamicCataloguePage extends PageObject {
     }
 
     public void selectSlide(String product) {
+        currentSlideName.waitUntilVisible();
         slideButtons.stream()
                 .filter(button -> ("Show " + product).equals(button.getAttribute("aria-label")))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("No slide for: " + product))
+                .waitUntilClickable()
                 .click();
     }
 

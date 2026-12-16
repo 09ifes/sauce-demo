@@ -38,6 +38,6 @@ public class ErrorBanner extends PageObject {
     }
 
     public void dismiss() {
-        dismissButton.click();
+        dismissButton.waitUntilClickable().click();
     }
 }

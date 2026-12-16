@@ -24,35 +24,47 @@ public class ProductDetailsPage extends PageObject {
     @FindBy(css = "[data-test='back-to-products']")
     private WebElementFacade backToProductsButton;
 
+    private void waitUntilLoaded() {
+        // Unique among the product pages, which otherwise share their name, price and description selectors.
+        backToProductsButton.waitUntilVisible();
+    }
+
     public String name() {
+        waitUntilLoaded();
         return productName.getText();
     }
 
     public String description() {
+        waitUntilLoaded();
         return productDescription.getText();
     }
 
     public String price() {
+        waitUntilLoaded();
         return productPrice.getText();
     }
 
     public boolean offersAddToCart() {
+        waitUntilLoaded();
         return addToCartButton.isCurrentlyVisible();
     }
 
     public boolean offersRemove() {
+        waitUntilLoaded();
         return removeButton.isCurrentlyVisible();
     }
 
     public void add() {
-        addToCartButton.click();
+        waitUntilLoaded();
+        addToCartButton.waitUntilClickable().click();
     }
 
     public void remove() {
-        removeButton.click();
+        waitUntilLoaded();
+        removeButton.waitUntilClickable().click();
     }
 
     public void backToProducts() {
-        backToProductsButton.click();
+        backToProductsButton.waitUntilClickable().click();
     }
 }

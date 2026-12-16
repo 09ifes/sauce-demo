@@ -85,10 +85,17 @@ that area's `known_defects.feature`, so that they cannot block a journey.
 - **Actions and checks:** an action never asserts and a check never changes the application. Step definitions
   combine the two, for example adding a product and then checking that its button changed.
 - **Elements:** pages declare `@FindBy` `WebElementFacade` fields and use Serenity's own methods on them.
-- **Waiting:** `@FindBy` fields wait up to 5 seconds. Use `isCurrentlyVisible()` for absence, as it
-  does not wait. Assertions poll, and "must not happen" checks must hold for a short window.
+- **Waiting:** there are no sleeps in page objects. They use Serenity's built-in waits (up to 15 seconds):
+  `waitUntilClickable()` before clicks, `waitUntilVisible()` before typing, and `waitUntilNotVisible()` for closing
+  panels. `getText()` and `getValue()` already wait for visibility, so they don't need one. Use `isCurrentlyVisible()`
+  for absence, as it does not wait. Assertions poll, and "must not happen" checks must hold for a short window.
+- **Shared selectors:** SauceDemo reuses selectors across pages, for example product names and Cancel. A page object
+  using one first waits for an element that only exists on its page, so it cannot act on the page being navigated
+  away from.
 - **No silent passes:** Serenity 4.1.20 can swallow a failure inside a step library. `FailurePropagationHooks`
   passes it on to JUnit, and the Maven `serenity-check` goal fails the build as a backstop. Keep both.
+- **Navigation:** an action that leaves for a known page waits for that page before returning, because Serenity's
+  waits keep the element they first found and would otherwise sit on a stale header for the full timeout.
 - **Money:** test arithmetic uses `BigDecimal`.
 - **Known defects:** these tests assert the correct behaviour and are excluded from the regression run, rather than
   being weakened to pass. When one starts passing, remove its `@known-defect` tag.

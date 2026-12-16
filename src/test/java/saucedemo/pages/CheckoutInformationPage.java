@@ -23,9 +23,9 @@ public class CheckoutInformationPage extends PageObject {
     private WebElementFacade cancelButton;
 
     public void enter(Customer customer) {
-        firstNameField.type(customer.firstName());
-        lastNameField.type(customer.lastName());
-        postalCodeField.type(customer.postalCode());
+        firstNameField.waitUntilVisible().type(customer.firstName());
+        lastNameField.waitUntilVisible().type(customer.lastName());
+        postalCodeField.waitUntilVisible().type(customer.postalCode());
     }
 
     public Customer enteredCustomer() {
@@ -33,10 +33,11 @@ public class CheckoutInformationPage extends PageObject {
     }
 
     public void clickContinue() {
-        continueButton.click();
+        continueButton.waitUntilClickable().click();
     }
 
     public void cancel() {
-        cancelButton.click();
+        firstNameField.waitUntilVisible(); // the overview has an identical Cancel button
+        cancelButton.waitUntilClickable().click();
     }
 }

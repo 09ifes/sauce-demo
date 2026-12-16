@@ -31,6 +31,7 @@ public class BrowserSession extends PageObject {
 
     public void goBack() {
         getDriver().navigate().back();
+        renderedApp.waitUntilVisible();
     }
 
     public String path() {

@@ -26,6 +26,11 @@ public class CheckoutOverviewPage extends ProductListPage {
     @FindBy(css = "[data-test='cancel']")
     private WebElementFacade cancelButton;
 
+    @Override
+    protected WebElementFacade uniqueElement() {
+        return finishButton;
+    }
+
     public String itemTotal() {
         return itemTotalLabel.getText();
     }
@@ -47,10 +52,11 @@ public class CheckoutOverviewPage extends ProductListPage {
     }
 
     public void finish() {
-        finishButton.click();
+        finishButton.waitUntilClickable().click();
     }
 
     public void cancel() {
-        cancelButton.click();
+        waitUntilLoaded(); // customer information has an identical Cancel button
+        cancelButton.waitUntilClickable().click();
     }
 }

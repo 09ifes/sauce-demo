@@ -5,6 +5,7 @@ import saucedemo.pages.BrowserSession;
 import saucedemo.pages.CartPage;
 import saucedemo.pages.CheckoutInformationPage;
 import saucedemo.pages.CheckoutOverviewPage;
+import saucedemo.pages.InventoryPage;
 import utils.Customer;
 
 public class CheckoutActions {
@@ -13,6 +14,7 @@ public class CheckoutActions {
     CartPage cart;
     CheckoutInformationPage information;
     CheckoutOverviewPage overview;
+    InventoryPage inventory;
 
     public void checkout() {
         cart.checkout();
@@ -32,10 +34,12 @@ public class CheckoutActions {
 
     public void cancelInformation() {
         information.cancel();
+        cart.waitUntilLoaded();
     }
 
     public void cancelOverview() {
         overview.cancel();
+        inventory.waitUntilLoaded();
     }
 
     public void finish() {

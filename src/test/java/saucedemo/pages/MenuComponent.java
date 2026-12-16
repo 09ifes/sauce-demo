@@ -37,35 +37,36 @@ public class MenuComponent extends PageObject {
     private WebElementFacade sliderLink;
 
     private void openMenu() {
-        openMenuButton.click();
-        // Wait for the slide-in to end, otherwise the click lands on a moving target.
-        waitForCondition().until(driver -> menuPanel.isCurrentlyVisible() && menuPanel.getLocation().getX() == 0);
+        openMenuButton.waitUntilClickable().click();
+        menuPanel.waitUntilVisible();
+        // No built-in wait covers motion: a click during the slide-in would land on a moving target.
+        waitForCondition().until(driver -> menuPanel.getLocation().getX() == 0);
     }
 
     public void logOut() {
         openMenu();
-        logoutLink.click();
+        logoutLink.waitUntilClickable().click();
     }
 
     public void resetAppState() {
         openMenu();
-        resetAppStateLink.click();
-        closeMenuButton.click();
-        waitForCondition().until(driver -> !menuPanel.isCurrentlyVisible());
+        resetAppStateLink.waitUntilClickable().click();
+        closeMenuButton.waitUntilClickable().click();
+        menuPanel.waitUntilNotVisible();
     }
 
     public void showAllItems() {
         openMenu();
-        allItemsLink.click();
+        allItemsLink.waitUntilClickable().click();
     }
 
     public void openDynamicCatalogue(String view) {
         openMenu();
-        dynamicCatalogueLink.click();
+        dynamicCatalogueLink.waitUntilClickable().click();
         switch (view) {
-            case "Lazy Load" -> lazyLoadLink.click();
-            case "Spinner" -> spinnerLink.click();
-            case "Slider" -> sliderLink.click();
+            case "Lazy Load" -> lazyLoadLink.waitUntilClickable().click();
+            case "Spinner" -> spinnerLink.waitUntilClickable().click();
+            case "Slider" -> sliderLink.waitUntilClickable().click();
             default -> throw new IllegalArgumentException("Unknown catalogue: " + view);
         }
     }

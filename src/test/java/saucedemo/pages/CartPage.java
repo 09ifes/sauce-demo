@@ -22,7 +22,13 @@ public class CartPage extends ProductListPage {
     @FindBy(css = "[data-test='continue-shopping']")
     private WebElementFacade continueShoppingButton;
 
+    @Override
+    protected WebElementFacade uniqueElement() {
+        return checkoutButton;
+    }
+
     public boolean hasItems() {
+        waitUntilLoaded();
         return firstItem.isCurrentlyVisible();
     }
 
@@ -33,22 +39,23 @@ public class CartPage extends ProductListPage {
     }
 
     public void remove(String product) {
-        removeButtons.get(positionOf(product)).click();
+        removeButtons.get(positionOf(product)).waitUntilClickable().click();
     }
 
     public void openItem(String product) {
-        productNames.get(positionOf(product)).click();
+        productNames.get(positionOf(product)).waitUntilClickable().click();
     }
 
     public List<String> quantities() {
+        waitUntilLoaded();
         return itemQuantities.stream().map(WebElementFacade::getText).toList();
     }
 
     public void checkout() {
-        checkoutButton.click();
+        checkoutButton.waitUntilClickable().click();
     }
 
     public void continueShopping() {
-        continueShoppingButton.click();
+        continueShoppingButton.waitUntilClickable().click();
     }
 }

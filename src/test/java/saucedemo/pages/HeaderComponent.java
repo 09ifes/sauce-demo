@@ -29,6 +29,6 @@ public class HeaderComponent extends PageObject {
     }
 
     public void openCart() {
-        cartLink.click();
+        cartLink.waitUntilClickable().click();
     }
 }

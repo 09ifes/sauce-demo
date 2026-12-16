@@ -19,8 +19,13 @@ public class InventoryPage extends ProductListPage {
     @FindBy(css = "img.inventory_item_img")
     private List<WebElementFacade> productImages;
 
+    @Override
+    protected WebElementFacade uniqueElement() {
+        return sortDropdown;
+    }
+
     public void sortBy(String option) {
-        sortDropdown.selectByVisibleText(option);
+        sortDropdown.waitUntilClickable().selectByVisibleText(option);
     }
 
     public String activeSort() {
@@ -28,7 +33,7 @@ public class InventoryPage extends ProductListPage {
     }
 
     public void clickCartButton(String product) {
-        cartButtons.get(positionOf(product)).click();
+        cartButtons.get(positionOf(product)).waitUntilClickable().click();
     }
 
     public String buttonFor(String product) {
@@ -36,19 +41,20 @@ public class InventoryPage extends ProductListPage {
     }
 
     public List<String> allButtons() {
+        waitUntilLoaded();
         return cartButtons.stream().map(WebElementFacade::getText).toList();
     }
 
     public void openByName(String product) {
-        productNames.get(positionOf(product)).click();
+        productNames.get(positionOf(product)).waitUntilClickable().click();
     }
 
     public void openByImage(String product) {
-        productImages.get(positionOf(product)).click();
+        productImages.get(positionOf(product)).waitUntilClickable().click();
     }
 
     public String imageSource(String product) {
-        return productImages.get(positionOf(product)).getAttribute("src");
+        return productImages.get(positionOf(product)).waitUntilVisible().getAttribute("src");
     }
 
     public boolean imageHasLoaded(String product) {
