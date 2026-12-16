@@ -6,7 +6,7 @@ import saucedemo.pages.CartPage;
 import saucedemo.pages.CheckoutInformationPage;
 import saucedemo.pages.CheckoutOverviewPage;
 import saucedemo.pages.InventoryPage;
-import utils.Customer;
+import utils.TestData.Customer;
 
 public class CheckoutActions {
 

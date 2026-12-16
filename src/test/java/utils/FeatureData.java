@@ -6,9 +6,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public final class Tables {
+/** Turns values written in feature files into the values the tests use. */
+public final class FeatureData {
 
-    private Tables() {
+    private FeatureData() {
     }
 
     /** Cucumber reads a blank cell as null, whereas in these features it means an empty value. */
@@ -18,5 +19,10 @@ public final class Tables {
                         Map.Entry::getKey,
                         cell -> cell.getValue() == null ? "" : cell.getValue())))
                 .toList();
+    }
+
+    /** Gherkin trims table cells, so feature files write a significant space as [space]. */
+    public static String decode(String value) {
+        return value.replace("[space]", " ");
     }
 }

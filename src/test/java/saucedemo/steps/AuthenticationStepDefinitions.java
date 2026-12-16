@@ -9,8 +9,7 @@ import saucedemo.stepLib.actions.AuthenticationActions;
 import saucedemo.stepLib.actions.NavigationActions;
 import saucedemo.stepLib.checks.AuthenticationChecks;
 import utils.Config;
-import utils.ExampleValues;
-import utils.Tables;
+import utils.FeatureData;
 import utils.TestData;
 
 import java.util.List;
@@ -50,7 +49,7 @@ public class AuthenticationStepDefinitions {
 
     @When("I log in with username {string} and password {string}")
     public void logInWith(String username, String password) {
-        submit(ExampleValues.decode(username), ExampleValues.decode(password));
+        submit(FeatureData.decode(username), FeatureData.decode(password));
     }
 
     @When("I log out")
@@ -92,7 +91,7 @@ public class AuthenticationStepDefinitions {
 
     @Then("each of these pages should be blocked:")
     public void eachPageShouldBeBlocked(DataTable table) {
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             navigationActions.visit(row.get("path"));
             authenticationChecks.pageShouldBeBlocked(row.get("page"), row.get("path"));
         }
@@ -100,9 +99,9 @@ public class AuthenticationStepDefinitions {
 
     @Then("each of these login attempts should be rejected:")
     public void eachAttemptShouldBeRejected(DataTable table) {
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             authenticationActions.openLoginPage(); // a fresh, empty form for every case
-            submit(ExampleValues.decode(row.get("username")), ExampleValues.decode(row.get("password")));
+            submit(FeatureData.decode(row.get("username")), FeatureData.decode(row.get("password")));
             authenticationChecks.attemptShouldBeRejected(row.get("case"), row.get("error"));
         }
     }

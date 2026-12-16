@@ -6,16 +6,18 @@ import saucedemo.pages.CheckoutInformationPage;
 import saucedemo.pages.CheckoutOverviewPage;
 import saucedemo.pages.ErrorBanner;
 import saucedemo.pages.HeaderComponent;
-import utils.Customer;
 import utils.Eventually;
-import utils.Money;
+import utils.TestData.Customer;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CheckoutChecks {
+
+    private static final BigDecimal TAX_RATE = new BigDecimal("0.08");
 
     BrowserSession browser;
     HeaderComponent header;
@@ -71,12 +73,12 @@ public class CheckoutChecks {
             List<String> prices = overview.prices();
             assertThat(prices).as("Line prices").isNotEmpty();
 
-            BigDecimal subtotal = prices.stream().map(Money::parse).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal tax = Money.taxOn(subtotal);
+            BigDecimal subtotal = prices.stream().map(CheckoutChecks::amountIn).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal tax = taxOn(subtotal);
 
-            assertThat(Money.parse(overview.itemTotal())).as("Sum of lines").isEqualByComparingTo(subtotal);
-            assertThat(Money.parse(overview.tax())).as("8% tax").isEqualByComparingTo(tax);
-            assertThat(Money.parse(overview.total())).as("Grand total").isEqualByComparingTo(subtotal.add(tax));
+            assertThat(amountIn(overview.itemTotal())).as("Sum of lines").isEqualByComparingTo(subtotal);
+            assertThat(amountIn(overview.tax())).as("8% tax").isEqualByComparingTo(tax);
+            assertThat(amountIn(overview.total())).as("Grand total").isEqualByComparingTo(subtotal.add(tax));
         });
     }
 
@@ -90,5 +92,14 @@ public class CheckoutChecks {
 
     public void shippingShouldBe(String value) {
         Eventually.verify(() -> assertThat(overview.shipping()).as("Shipping").isEqualTo(value));
+    }
+
+    // BigDecimal, because floating point can't represent money exactly.
+    private static BigDecimal amountIn(String displayed) {
+        return new BigDecimal(displayed.substring(displayed.indexOf('$') + 1).trim());
+    }
+
+    private static BigDecimal taxOn(BigDecimal amount) {
+        return amount.multiply(TAX_RATE).setScale(2, RoundingMode.HALF_UP);
     }
 }

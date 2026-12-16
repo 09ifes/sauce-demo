@@ -11,9 +11,8 @@ import saucedemo.stepLib.actions.CheckoutActions;
 import saucedemo.stepLib.actions.NavigationActions;
 import saucedemo.stepLib.checks.CartChecks;
 import saucedemo.stepLib.checks.CheckoutChecks;
-import utils.Customer;
-import utils.ExampleValues;
-import utils.Tables;
+import utils.FeatureData;
+import utils.TestData.Customer;
 import utils.TestData;
 
 import java.util.List;
@@ -59,7 +58,7 @@ public class CheckoutStepDefinitions {
     @When("I submit first name {string}, last name {string} and postal code {string}")
     public void submit(String first, String last, String postalCode) {
         submitInformation(new Customer(
-                ExampleValues.decode(first), ExampleValues.decode(last), ExampleValues.decode(postalCode)));
+                FeatureData.decode(first), FeatureData.decode(last), FeatureData.decode(postalCode)));
     }
 
     @When("I cancel at customer information")
@@ -109,7 +108,7 @@ public class CheckoutStepDefinitions {
 
     @Then("each product bought on its own should have these totals:")
     public void eachProductShouldHaveTotals(DataTable table) {
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             String product = row.get("product");
             cartActions.clickButtonFor(product);
             cartChecks.buttonShouldBe(product, "Remove");
@@ -125,7 +124,7 @@ public class CheckoutStepDefinitions {
 
     @Then("each of these customer details should be rejected:")
     public void eachCustomerShouldBeRejected(DataTable table) {
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             checkoutActions.openInformation(); // a fresh, empty form for every case
             submitInformation(customerIn(row));
             checkoutChecks.customerShouldBeRejected(row.get("case"), row.get("error"));
@@ -134,7 +133,7 @@ public class CheckoutStepDefinitions {
 
     @Then("each of these customer details should be accepted:")
     public void eachCustomerShouldBeAccepted(DataTable table) {
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             checkoutActions.openInformation(); // a fresh, empty form for every case
             submitInformation(customerIn(row));
             checkoutChecks.customerShouldBeAccepted(row.get("case"));
@@ -161,8 +160,8 @@ public class CheckoutStepDefinitions {
 
     private static Customer customerIn(Map<String, String> row) {
         return new Customer(
-                ExampleValues.decode(row.get("first")),
-                ExampleValues.decode(row.get("last")),
-                ExampleValues.decode(row.get("postcode")));
+                FeatureData.decode(row.get("first")),
+                FeatureData.decode(row.get("last")),
+                FeatureData.decode(row.get("postcode")));
     }
 }

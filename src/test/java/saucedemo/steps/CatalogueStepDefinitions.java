@@ -7,7 +7,7 @@ import net.serenitybdd.annotations.Steps;
 import saucedemo.pages.ProductRow;
 import saucedemo.stepLib.actions.CatalogueActions;
 import saucedemo.stepLib.checks.CatalogueChecks;
-import utils.Tables;
+import utils.FeatureData;
 
 import java.util.List;
 import java.util.Map;
@@ -113,7 +113,7 @@ public class CatalogueStepDefinitions {
     @Then("each product should match on the products and details pages:")
     public void eachProductShouldMatch(DataTable table) {
         catalogueChecks.shouldMatch(toRows(table));
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             ProductRow product = toRow(row);
             catalogueChecks.shouldShowImage(product.name(), row.get("image"));
             catalogueActions.openByName(product.name());
@@ -124,7 +124,7 @@ public class CatalogueStepDefinitions {
 
     @Then("each product ID should show:")
     public void eachQueryShouldShow(DataTable table) {
-        for (Map<String, String> row : Tables.rows(table)) {
+        for (Map<String, String> row : FeatureData.rows(table)) {
             catalogueActions.visitDetails(row.get("query"));
             catalogueChecks.idShouldShow(row.get("case"), row.get("product"));
         }

@@ -7,7 +7,10 @@ import java.io.InputStream;
 import java.util.Objects;
 
 /** Shared test data, loaded once from testdata/test-data.json. */
-public record TestData(String password, Customer customer) {
+public record TestData(String password, TestData.Customer customer) {
+
+    public record Customer(String firstName, String lastName, String postalCode) {
+    }
 
     private static final String FILE = "/testdata/test-data.json";
     private static final TestData INSTANCE = load();
