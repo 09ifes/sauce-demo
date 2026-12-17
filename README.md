@@ -99,15 +99,17 @@ in Jenkins if JDK 21 is not under `C:\Program Files\Java` or `C:\Program Files\E
 [does not support it](https://github.com/MicrosoftEdge/EdgeWebDriver/issues/100), so Edge builds fail with a message.
 To move Jenkins to its own standard account, with no builds running:
 
-1. In PowerShell as administrator:
+1. In PowerShell as administrator, run these as they are, **one line at a time**. Nothing needs replacing: the first
+   line asks you to choose a password (pasting all lines at once can feed the next line in as that password). If a line
+   fails, stop there. `icacls` has its full path in case System32 is missing from PATH.
 
    ```powershell
    New-LocalUser jenkins -Password (Read-Host 'Password for the jenkins account' -AsSecureString) -PasswordNeverExpires
    Add-LocalGroupMember -SID S-1-5-32-545 -Member jenkins
    Stop-Service Jenkins
-   icacls C:\ProgramData\Jenkins /setowner jenkins /T /C /Q
-   icacls C:\ProgramData\Jenkins /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "jenkins:(OI)(CI)F"
-   icacls "C:\Program Files\Jenkins" /grant "jenkins:(OI)(CI)M" /T /C /Q
+   & "$env:SystemRoot\System32\icacls.exe" C:\ProgramData\Jenkins /setowner jenkins /T /C /Q
+   & "$env:SystemRoot\System32\icacls.exe" C:\ProgramData\Jenkins /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "jenkins:(OI)(CI)F"
+   & "$env:SystemRoot\System32\icacls.exe" "C:\Program Files\Jenkins" /grant "jenkins:(OI)(CI)M" /T /C /Q
    ```
 
    This also stops other local users reading Jenkins' secrets or writing to its plugins.
