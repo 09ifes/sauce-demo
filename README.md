@@ -85,6 +85,32 @@ known defects and will fail. Add `and not @known-defect` to leave them out.
 - **Empty runs:** the job fails if valid tags match no scenario, such as `@CUJ-001 and @BRV-001`. Maven alone would pass.
 - **Public:** reports and their screenshots are visible to anyone, so never put real credentials in test data.
 
+## Jenkins
+
+The [Jenkinsfile](Jenkinsfile) is the same manual pipeline for Windows agents, with the same browser and tag rules.
+
+**Agent needs:** JDK 21, Maven and Git on the machine PATH, and the browsers installed for all users. Set `JDK_21_HOME`
+in Jenkins if JDK 21 is not under `C:\Program Files\Java` or `C:\Program Files\Eclipse Adoptium`.
+
+**Plugins:** the suggested set is enough.
+
+**Create the job:**
+
+1. New Item > Pipeline, named without spaces, for example `sauce-demo`.
+2. Definition: Pipeline script from SCM > Git. Repository URL: `https://github.com/09ifes/sauce-demo.git`, no
+   credentials needed. Branch: `*/master`. Script Path: `Jenkinsfile`.
+3. Build Now once. Jenkins only learns the parameters from a first build, which is a full regression on Chrome.
+   From then on use Build with Parameters.
+
+- **Results:** each build shows its browser, tags and test results, and keeps one zipped Serenity report per browser.
+  Download and extract it, then open `serenity/index.html`. Jenkins' content security policy breaks the report if it is
+  served from Jenkins, so do not relax that policy for it. Jenkins does not publish to GitHub Pages.
+- **All browsers:** they run in parallel up to the number of free executors (two by default), so the third waits.
+- **Differences from GitHub Actions:** the Edge sandbox repair and warm-up are for GitHub's Linux runners and are left
+  out. Tag validation is repeated in the Jenkinsfile, as a Jenkins service has no Python, so change both together.
+- **Plugin installation fails on Retry:** on Windows a half-installed plugin's files stay locked until Jenkins restarts.
+  Restart the service before installing again.
+
 ## Architecture
 
 ```
