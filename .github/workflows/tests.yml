@@ -76,6 +76,13 @@ jobs:
             firefox) firefox --version; geckodriver --version ;;
           esac
 
+      # The first Edge session on a fresh runner can hang, so make that launch before the tests, with short timeouts.
+      - name: Warm up Edge
+        if: matrix.browser == 'edge'
+        continue-on-error: true # the tests decide the result
+        timeout-minutes: 3
+        run: python3 .github/scripts/warm_up_edge.py
+
       # With no tags the option is left out, so the regression filter in the pom applies.
       - name: Run tests
         env:

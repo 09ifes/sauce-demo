@@ -80,6 +80,8 @@ known defects and will fail. Add `and not @known-defect` to leave them out.
   all browsers reach that limit about three times as fast. Reports are kept as artifacts for 90 days.
 - **Latest:** `/latest/` is the newest master run, which may be a tagged subset. It opens the report, or lists each
   browser if several ran. The run list shows the browser and tags of each report.
+- **Edge warm-up:** Edge's first session on a fresh runner can hang, so CI starts and discards one before the tests. A
+  warning with the driver log means that session failed. The tests still run and still decide the result.
 - **Empty runs:** the job fails if valid tags match no scenario, such as `@CUJ-001 and @BRV-001`. Maven alone would pass.
 - **Public:** reports and their screenshots are visible to anyone, so never put real credentials in test data.
 
