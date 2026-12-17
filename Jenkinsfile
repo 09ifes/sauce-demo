@@ -92,10 +92,37 @@ void runTests() {
         error 'JDK 21 was not found. Set JDK_21_HOME under Manage Jenkins > System > Environment variables.'
     }
 
-    withEnv(["JAVA_HOME=${jdk}",
-             'PATH+SYSTEM32=C:\\Windows\\System32',
-             // Browsers running in parallel share one Maven repository, so lock it across processes.
-             'MAVEN_OPTS=-Daether.syncContext.named.factory=file-lock -Daether.syncContext.named.nameMapper=file-gav']) {
+    // Microsoft does not support Edge as LocalSystem, so say so rather than retrying the launch for every scenario:
+    // https://github.com/MicrosoftEdge/EdgeWebDriver/issues/100
+    if (env.BROWSER_UNDER_TEST == 'edge') {
+        String account = powershell(returnStdout: true,
+                script: '[Security.Principal.WindowsIdentity]::GetCurrent().User.Value').trim()
+        if (account == 'S-1-5-18') {
+            error 'Edge cannot run as LocalSystem. Run Jenkins under a normal Windows account: see "Service account" in the README.'
+        }
+    }
+
+    // Selenium Manager 4.21 looks up browser versions only in the current user's registry, which is empty for a
+    // service account (Firefox then fails as "firefox 0"). Give it the version installed for all users.
+    String browserVersion = powershell(returnStdout: true, script: '''
+        $name = @{ chrome = 'chrome'; edge = 'msedge'; firefox = 'firefox' }[$env:BROWSER_UNDER_TEST]
+        $key = "HKLM:/SOFTWARE/Microsoft/Windows/CurrentVersion/App Paths/$name.exe"
+        $exe = (Get-ItemProperty $key -ErrorAction SilentlyContinue).'(default)'
+        if ($exe) { (Get-Item -LiteralPath $exe.Trim([char]34)).VersionInfo.ProductVersion }
+        exit 0
+    ''').trim()
+
+    List<String> settings = [
+            "JAVA_HOME=${jdk}",
+            'PATH+SYSTEM32=C:\\Windows\\System32',
+            // Browsers running in parallel share one Maven repository, so lock it across processes.
+            'MAVEN_OPTS=-Daether.syncContext.named.factory=file-lock -Daether.syncContext.named.nameMapper=file-gav']
+    if (browserVersion) {
+        echo "Installed ${env.BROWSER_UNDER_TEST}: ${browserVersion}"
+        settings.add("SE_BROWSER_VERSION=${browserVersion}".toString())
+    }
+
+    withEnv(settings) {
         // Typed text never reaches this command, only tags found in the feature files, and, or, not and brackets.
         // With no tags the option is left out, so the regression filter in the pom applies.
         String tagOption = env.TAG_FILTER ? '"-Dcucumber.filter.tags=%TAG_FILTER%"' : ''

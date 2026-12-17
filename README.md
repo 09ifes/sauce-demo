@@ -94,6 +94,26 @@ in Jenkins if JDK 21 is not under `C:\Program Files\Java` or `C:\Program Files\E
 
 **Plugins:** the suggested set is enough.
 
+**Service account:** do not run builds as LocalSystem, the installer's default. Jenkins
+[advises against it](https://www.jenkins.io/doc/book/installing/windows/) and Edge
+[does not support it](https://github.com/MicrosoftEdge/EdgeWebDriver/issues/100), so Edge builds fail with a message.
+To move Jenkins to its own standard account, with no builds running:
+
+1. In PowerShell as administrator:
+
+   ```powershell
+   New-LocalUser jenkins -Password (Read-Host 'Password for the jenkins account' -AsSecureString) -PasswordNeverExpires
+   Add-LocalGroupMember -SID S-1-5-32-545 -Member jenkins
+   Stop-Service Jenkins
+   icacls C:\ProgramData\Jenkins /setowner jenkins /T /C /Q
+   icacls C:\ProgramData\Jenkins /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "jenkins:(OI)(CI)F"
+   icacls "C:\Program Files\Jenkins" /grant "jenkins:(OI)(CI)M" /T /C /Q
+   ```
+
+   This also stops other local users reading Jenkins' secrets or writing to its plugins.
+2. In `services.msc`: Jenkins > Properties > Log On > This account, `.\jenkins` and that password. Windows then grants
+   the account "Log on as a service". Start the service. Its first build downloads Maven dependencies and drivers again.
+
 **Create the job:**
 
 1. New Item > Pipeline, named without spaces, for example `sauce-demo`.
