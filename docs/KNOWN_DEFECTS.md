@@ -1,7 +1,8 @@
 # Known defects in SauceDemo
 
 These were first identified by reading SauceDemo's shipped JavaScript, then observed in Chrome. On 16 December 2026
-each was reproduced twice as `standard_user` with plain Selenium, independently of this framework.
+each was reproduced twice as `standard_user` with plain Selenium, independently of this framework. On 17 December 2026
+their scenarios failed in the same way in Chrome 159, Edge 159 and Firefox 162, so none is specific to one browser.
 
 Their scenarios assert the expected behaviour, so they fail today. Each sits in the feature it covers, is tagged
 `@known-defect`, and is excluded from the regression run. To run them:

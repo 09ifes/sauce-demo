@@ -1,15 +1,20 @@
 name: Tests
 # "Requested", as tags that fail validation are replaced by the full regression.
-run-name: "${{ inputs.tags && format('Requested tags: {0}', inputs.tags) || 'Full regression' }}"
+run-name: "${{ inputs.browser || 'chrome' }} | ${{ inputs.tags && format('Requested tags: {0}', inputs.tags) || 'Full regression' }}"
 
 on:
-  # Manual only for now. Uncomment to also run on pushes and pull requests, as a full regression.
+  # Manual only for now. Uncomment to also run on pushes and pull requests, as a full regression on Chrome.
   # push:
   #   branches: [master]
   # pull_request:
   #   branches: [master]
   workflow_dispatch:
     inputs:
+      browser:
+        description: 'Browser. "all" runs the three in parallel.'
+        type: choice
+        options: [chrome, edge, firefox, all]
+        default: chrome
       tags:
         description: 'Tags, e.g. @smoke or "@REQ-003 and not @known-defect" without quotes. Empty or invalid runs the full regression.'
         type: string
@@ -26,9 +31,13 @@ concurrency:
 
 jobs:
   regression:
-    name: Regression suite # read by .github/scripts/build_site.py
+    name: Regression suite (${{ matrix.browser }}) # read by .github/scripts/build_site.py
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false # a failure in one browser must not hide the results of the others
+      matrix:
+        browser: ${{ fromJSON(inputs.browser == 'all' && '["chrome", "edge", "firefox"]' || format('["{0}"]', inputs.browser || 'chrome')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,15 +56,25 @@ jobs:
         run: python3 .github/scripts/resolve_tags.py
 
       - name: Show browser versions
+        env:
+          BROWSER_UNDER_TEST: ${{ matrix.browser }}
         run: |
-          google-chrome --version
-          chromedriver --version
+          case "$BROWSER_UNDER_TEST" in
+            chrome) google-chrome --version; chromedriver --version ;;
+            edge) microsoft-edge --version; msedgedriver --version ;;
+            firefox) firefox --version; geckodriver --version ;;
+          esac
 
       # With no tags the option is left out, so the regression filter in the pom applies.
       - name: Run tests
         env:
           TAG_FILTER: ${{ steps.tags.outputs.expression }}
-        run: mvn -B -ntp clean verify -Dheadless.mode=true ${TAG_FILTER:+"-Dcucumber.filter.tags=$TAG_FILTER"}
+          BROWSER_UNDER_TEST: ${{ matrix.browser }}
+        run: >-
+          mvn -B -ntp clean verify -Dheadless.mode=true
+          "-Dwebdriver.driver=$BROWSER_UNDER_TEST"
+          "-Dserenity.project.name=SauceDemo tests on $BROWSER_UNDER_TEST"
+          ${TAG_FILTER:+"-Dcucumber.filter.tags=$TAG_FILTER"}
 
       # Maven passes when the tag filter matches nothing, even with -DfailIfNoTests=true.
       - name: Fail if no tests ran
@@ -79,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: serenity-report-${{ github.run_attempt }}
+          name: serenity-report-${{ matrix.browser }}-${{ github.run_attempt }}
           path: target/site/serenity/
           if-no-files-found: warn
           retention-days: 90

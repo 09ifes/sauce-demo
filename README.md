@@ -18,7 +18,7 @@ with 8 further scenarios that document known defects.
 | Maven | 3.8.1 |
 | Serenity BDD | 4.1.20 (brings Selenium 4.21.0 and Cucumber 7.17.0) |
 | JUnit | 4.13.2 |
-| Browser | Installed Google Chrome; chromedriver is resolved automatically |
+| Browsers | Installed Google Chrome (default), Microsoft Edge or Mozilla Firefox; drivers are resolved automatically |
 
 Check that `mvn -v` reports Java 21 before running.
 
@@ -36,20 +36,27 @@ Quote `-D` arguments in PowerShell.
 | Known defects (expected to fail) | `mvn clean verify -Pknown-defects` |
 | Without a visible browser (for CI) | `mvn clean verify "-Dheadless.mode=true"` |
 | Faster run, without step screenshots | `mvn clean verify "-Dstep.screenshots=false"` |
+| Another browser | `mvn clean verify "-Dwebdriver.driver=edge"` (or `firefox`) |
 | Test as another user | `mvn clean verify "-Dsauce.user=problem_user"` |
 
 Use `verify`, not `test`: the suite runs in the integration-test phase. The report is written to
 `target/site/serenity/index.html`, including when tests fail.
 
-Scenarios and features can also be run from IntelliJ's Cucumber plugin. Chrome opens visibly by default and the
+Scenarios and features can also be run from IntelliJ's Cucumber plugin. The browser opens visibly by default and the
 console logs `[BROWSER] Started ...` for every scenario. The plugin ignores the runner's tag filter, so running a whole
 feature or folder also runs its `@known-defect` scenarios, which fail. To leave them out, add
-`--tags "not @known-defect"` to that run configuration's program arguments.
+`--tags "not @known-defect"` to that run configuration's program arguments. For another browser, add
+`-Dwebdriver.driver=firefox` to its VM options.
 
 ## Continuous integration
 
 The [Tests](.github/workflows/tests.yml) workflow is started manually: Actions > Tests > Run workflow, then pick a
-branch and optionally type tags. Pushes and pull requests do not start it; their triggers are commented out in the file.
+branch and browser, and optionally type tags. Pushes and pull requests do not start it; their triggers are commented out in the file.
+
+| Browser field | Runs on |
+|---|---|
+| `chrome` (default), `edge` or `firefox` | That browser |
+| `all` | All three in parallel, each with its own result and report. One failing does not stop the others |
 
 | Tags field | Runs |
 |---|---|
@@ -63,16 +70,16 @@ known defects and will fail. Add `and not @known-defect` to leave them out.
 
 | Job | Runs | Does |
 |---|---|---|
-| Regression suite | Every run | Runs the suite in headless Chrome on Ubuntu and uploads the Serenity report, pass or fail |
+| Regression suite | Every run, once per browser | Runs the suite in a headless browser on Ubuntu and uploads the Serenity report, pass or fail |
 | Publish to GitHub Pages | After the suite on master, pass or fail | Rebuilds and deploys the report site |
 
 - **One-time setup:** in the repository, set Settings > Pages > Build and deployment > Source to **GitHub Actions**.
 - **Other branches:** GitHub only lets master deploy to Pages, so their reports are downloadable from the run straight
   away and join the site at the next master run.
-- **History:** the site holds up to the last 20 runs, or fewer if they would pass the 1 GB Pages limit. Reports are kept
-  as artifacts for 90 days.
-- **Latest:** `/latest/` opens the report of the newest master run, which may be a tagged subset, or the run list if
-  that run produced none. The run list shows the tags each report really ran.
+- **History:** the site lists up to the last 20 runs, and holds their newest reports up to the 1 GB Pages limit. Runs on
+  all browsers reach that limit about three times as fast. Reports are kept as artifacts for 90 days.
+- **Latest:** `/latest/` is the newest master run, which may be a tagged subset. It opens the report, or lists each
+  browser if several ran. The run list shows the browser and tags of each report.
 - **Empty runs:** the job fails if valid tags match no scenario, such as `@CUJ-001 and @BRV-001`. Maven alone would pass.
 - **Public:** reports and their screenshots are visible to anyone, so never put real credentials in test data.
 
@@ -135,14 +142,20 @@ own scenario at the end of that area's feature, tagged `@known-defect` and `@DEF
 - **Money:** test arithmetic uses `BigDecimal`.
 - **Known defects:** these tests assert the correct behaviour and are excluded from the regression run, rather than
   being weakened to pass. When one starts passing, remove its `@known-defect` tag.
-- **Installed browser:** Selenium 4.21 cannot read Chrome's version on Windows 11 builds without `wmic`, so
-  `BrowserSetupHooks` stops it downloading a separate Chrome. Keep Chrome up to date, as the driver resolved in that
+- **Installed browser:** Selenium 4.21 cannot always read browser versions on Windows 11 builds without `wmic`, so
+  `BrowserSetupHooks` stops it downloading a separate browser. Keep browsers up to date, as the driver resolved in that
   case is the latest stable one.
+- **Right browser:** every scenario fails if the browser that started is not the one requested. Keep this check, and
+  never add `browserName` to `serenity.conf`: with it, Edge and Firefox runs silently used Chrome and passed.
+- **Edge driver:** Selenium 4.21 downloads it from a retired Microsoft host, so `BrowserSetupHooks` supplies the current
+  one. Set `SE_DRIVER_MIRROR_URL` to use an internal mirror instead.
 
 ## Scope
 
 - SauceDemo has no search box. Finding products is covered through browsing and the sort/filter dropdown.
 - Cart quantities cannot be edited in the application, so cart editing means adding and removing items.
 - The PDF receipt is checked for creation, file type and file name. Its contents are not parsed.
-- Out of scope: other browsers, mobile layouts, visual, accessibility, performance and security testing.
+- Browser coverage is desktop Chrome, Edge and Firefox at their installed versions. CI tests the Linux builds. Chrome
+  and Edge share the Chromium engine, so this covers two engines. Safari (WebKit) is not covered.
+- Out of scope: other browsers and older versions, mobile layouts, visual, accessibility, performance and security testing.
 - The target is a public third-party demo, so content changes or outages there can fail the suite.

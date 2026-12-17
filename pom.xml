@@ -27,6 +27,7 @@
         <!-- Runtime options: each can be overridden on the command line with -Dname=value -->
         <cucumber.filter.tags>not @known-defect</cucumber.filter.tags>
         <headless.mode>false</headless.mode>
+        <webdriver.driver>chrome</webdriver.driver>
         <sauce.user>standard_user</sauce.user>
         <serenity.take.screenshots>FOR_FAILURES</serenity.take.screenshots>
         <step.screenshots>true</step.screenshots>
@@ -107,6 +108,7 @@
                     <systemPropertyVariables>
                         <cucumber.filter.tags>${cucumber.filter.tags}</cucumber.filter.tags>
                         <headless.mode>${headless.mode}</headless.mode>
+                        <webdriver.driver>${webdriver.driver}</webdriver.driver>
                         <sauce.user>${sauce.user}</sauce.user>
                         <serenity.take.screenshots>${serenity.take.screenshots}</serenity.take.screenshots>
                         <step.screenshots>${step.screenshots}</step.screenshots>
