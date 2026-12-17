@@ -12,6 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+TEST_JOB = "Regression suite"
 MAX_REPORTS = 20
 MAX_SITE_BYTES = 900 * 1000 * 1000  # GitHub Pages allows 1 GB
 
@@ -51,9 +52,25 @@ def size_of(directory):
     return sum(file.stat().st_size for file in directory.rglob("*") if file.is_file())
 
 
-def recent_attempts(repo):
-    """Completed attempts, newest first. Forks are left out so that they cannot put content on the site."""
-    runs = api(f"repos/{repo}/actions/workflows/tests.yml/runs?per_page=100")["workflow_runs"]
+def finished_test_job(repo, run):
+    """The attempt's test job, if it has finished and actually ran in that attempt."""
+    jobs = api(f"repos/{repo}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs")["jobs"]
+    for job in jobs:
+        if job["name"] == TEST_JOB and job["status"] == "completed":
+            # "Re-run failed jobs" copies a passed job into the new attempt with its original start time.
+            return job if job["started_at"] >= run["run_started_at"] else None
+    return None
+
+
+def recent_attempts(repo, current_id):
+    """Finished test attempts, newest first. Forks are left out so that they cannot put content on the site.
+
+    Goes by the test job, not the run, as the run publishing the site is still in progress.
+    """
+    listed = api(f"repos/{repo}/actions/workflows/tests.yml/runs?per_page=100")["workflow_runs"]
+    by_id = {run["id"]: run for run in listed}
+    by_id[current_id] = api(f"repos/{repo}/actions/runs/{current_id}")  # the list can lag behind
+    runs = sorted(by_id.values(), key=lambda run: run["run_number"], reverse=True)
     found = 0
     for run in runs:
         if (run.get("head_repository") or {}).get("full_name") != repo:
@@ -61,17 +78,18 @@ def recent_attempts(repo):
         latest = run["run_attempt"]
         for number in range(latest, 0, -1):
             attempt = run if number == latest else api(f"repos/{repo}/actions/runs/{run['id']}/attempts/{number}")
-            if attempt["status"] != "completed":
+            job = finished_test_job(repo, attempt)
+            if not job:
                 continue
-            yield attempt
+            yield attempt, job["conclusion"]
             found += 1
             if found == MAX_REPORTS:
                 return
 
 
-def table_row(run, name, report):
+def table_row(run, conclusion, name, report):
     cell = html.escape
-    result = cell(run["conclusion"] or "unknown")
+    result = cell(conclusion or "unknown")
     link = f'<a href="{report}">Open</a>' if report else "Not available"
     return (
         f'<tr><td><a href="{cell(run["html_url"])}">{name}</a>'
@@ -84,14 +102,14 @@ def table_row(run, name, report):
     )
 
 
-def build(site, repo, branch):
+def build(site, repo, branch, current_id):
     site.mkdir(parents=True)
     rows = []
     used = 0
     full = False
     latest = None  # empty string when the newest default branch run has no report
 
-    for run in recent_attempts(repo):
+    for run, conclusion in recent_attempts(repo, current_id):
         name = f"{run['run_number']}-{run['run_attempt']}"
         report = ""
         if not full:
@@ -112,7 +130,7 @@ def build(site, repo, branch):
 
         if latest is None and run["head_branch"] == branch and run["event"] != "pull_request":
             latest = report
-        rows.append(table_row(run, name, report))
+        rows.append(table_row(run, conclusion, name, report))
 
     (site / "index.html").write_text(PAGE.format(branch=html.escape(branch), rows="\n".join(rows)), encoding="utf-8")
 
@@ -127,4 +145,9 @@ def build(site, repo, branch):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), os.environ["GITHUB_REPOSITORY"], os.environ["DEFAULT_BRANCH"])
+    build(
+        Path(sys.argv[1]),
+        os.environ["GITHUB_REPOSITORY"],
+        os.environ["DEFAULT_BRANCH"],
+        int(os.environ["GITHUB_RUN_ID"]),
+    )

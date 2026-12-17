@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   regression:
-    name: Regression suite
+    name: Regression suite # read by .github/scripts/build_site.py
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -56,3 +56,46 @@ jobs:
           path: target/site/serenity/
           if-no-files-found: warn
           retention-days: 90
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: regression
+    # Runs after a pass or a failure. Only the default branch may deploy to Pages.
+    if: ${{ !cancelled() && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      # Build and deploy take turns as one job, so an older site cannot overwrite a newer one.
+      group: pages
+      queue: max # by default a waiting job is cancelled, which would mark that test run as cancelled
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build report site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 .github/scripts/build_site.py _site
+
+      # Named per attempt, as deploying fails if a re-run leaves two artifacts with the same name.
+      - name: Upload site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

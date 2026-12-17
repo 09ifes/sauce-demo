@@ -48,13 +48,17 @@ feature or folder also runs its `@known-defect` scenarios, which fail. To leave 
 
 ## Continuous integration
 
-| Workflow | Runs on | Does |
+The [Tests](.github/workflows/tests.yml) workflow runs on pushes and pull requests to master, or manually.
+
+| Job | Runs | Does |
 |---|---|---|
-| [Tests](.github/workflows/tests.yml) | Push to master, pull request to master, manual | Runs the regression suite in headless Chrome on Ubuntu and uploads the Serenity report, pass or fail |
-| [Publish reports](.github/workflows/publish-reports.yml) | Completion of Tests, manual | Rebuilds and deploys the report site |
+| Regression suite | Every run | Runs the suite in headless Chrome on Ubuntu and uploads the Serenity report, pass or fail |
+| Publish to GitHub Pages | After the suite on master, pass or fail | Rebuilds and deploys the report site |
 
 - **One-time setup:** in the repository, set Settings > Pages > Build and deployment > Source to **GitHub Actions**.
 - **Any branch:** Actions > Tests > Run workflow.
+- **Other branches and pull requests:** GitHub only lets master deploy to Pages, so their reports are downloadable from
+  the run straight away and join the site at the next master run.
 - **History:** the site holds up to the last 20 runs, or fewer if they would pass the 1 GB Pages limit. Reports are kept
   as artifacts for 90 days.
 - **Latest:** `/latest/` opens the report of the newest master run, or the run list if that run produced none.
