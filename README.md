@@ -48,7 +48,18 @@ feature or folder also runs its `@known-defect` scenarios, which fail. To leave 
 
 ## Continuous integration
 
-The [Tests](.github/workflows/tests.yml) workflow runs on pushes and pull requests to master, or manually.
+The [Tests](.github/workflows/tests.yml) workflow is started manually: Actions > Tests > Run workflow, then pick a
+branch and optionally type tags. Pushes and pull requests do not start it; their triggers are commented out in the file.
+
+| Tags field | Runs |
+|---|---|
+| Empty | Full regression |
+| `@smoke` | Scenarios with that tag |
+| `@REQ-003 and not @known-defect` | Scenarios matching the expression. `and`, `or`, `not` and brackets are supported |
+| A tag not in the feature files, or a malformed expression | Full regression, with a warning on the run |
+
+Tags are case-sensitive. An expression replaces the regression filter, so `@REQ-003` alone includes that requirement's
+known defects and will fail. Add `and not @known-defect` to leave them out.
 
 | Job | Runs | Does |
 |---|---|---|
@@ -56,14 +67,13 @@ The [Tests](.github/workflows/tests.yml) workflow runs on pushes and pull reques
 | Publish to GitHub Pages | After the suite on master, pass or fail | Rebuilds and deploys the report site |
 
 - **One-time setup:** in the repository, set Settings > Pages > Build and deployment > Source to **GitHub Actions**.
-- **Any branch:** Actions > Tests > Run workflow.
-- **Other branches and pull requests:** GitHub only lets master deploy to Pages, so their reports are downloadable from
-  the run straight away and join the site at the next master run.
+- **Other branches:** GitHub only lets master deploy to Pages, so their reports are downloadable from the run straight
+  away and join the site at the next master run.
 - **History:** the site holds up to the last 20 runs, or fewer if they would pass the 1 GB Pages limit. Reports are kept
   as artifacts for 90 days.
-- **Latest:** `/latest/` opens the report of the newest master run, or the run list if that run produced none.
-- **Forks:** their pull requests are tested but not published, so outside code cannot put content on the site.
-- **Empty runs:** the job fails if no tests ran, which Maven alone would pass.
+- **Latest:** `/latest/` opens the report of the newest master run, which may be a tagged subset, or the run list if
+  that run produced none. The run list shows the tags each report really ran.
+- **Empty runs:** the job fails if valid tags match no scenario, such as `@CUJ-001 and @BRV-001`. Maven alone would pass.
 - **Public:** reports and their screenshots are visible to anyone, so never put real credentials in test data.
 
 ## Architecture

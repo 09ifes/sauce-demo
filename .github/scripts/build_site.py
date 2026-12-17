@@ -32,7 +32,7 @@ PAGE = """<!doctype html>
 <p><a href="latest/">Latest {branch} report</a></p>
 <div style="overflow-x: auto">
 <table>
-<tr><th>Run<th>Result<th>Trigger<th>Branch<th>Commit<th>Started (UTC)<th>Report</tr>
+<tr><th>Run<th>Result<th>Trigger<th>Branch<th>Tags run<th>Commit<th>Started (UTC)<th>Report</tr>
 {rows}
 </table>
 </div>
@@ -87,16 +87,19 @@ def recent_attempts(repo, current_id):
                 return
 
 
-def table_row(run, conclusion, name, report):
+def table_row(run, conclusion, name, report, tags):
     cell = html.escape
     result = cell(conclusion or "unknown")
     link = f'<a href="{report}">Open</a>' if report else "Not available"
+    # Not display_title, which is the requested tags on manual runs.
+    message = ((run.get("head_commit") or {}).get("message") or "").partition("\n")[0]
     return (
         f'<tr><td><a href="{cell(run["html_url"])}">{name}</a>'
         f'<td class="{result}">{result}'
         f'<td>{cell(run["event"])}'
         f'<td>{cell(run["head_branch"] or "")}'
-        f'<td><code>{cell(run["head_sha"][:7])}</code> {cell(run["display_title"])}'
+        f"<td>{cell(tags)}"
+        f'<td><code>{cell(run["head_sha"][:7])}</code> {cell(message)}'
         f'<td>{cell(run["run_started_at"][:16].replace("T", " "))}'
         f"<td>{link}</tr>"
     )
@@ -112,6 +115,7 @@ def build(site, repo, branch, current_id):
     for run, conclusion in recent_attempts(repo, current_id):
         name = f"{run['run_number']}-{run['run_attempt']}"
         report = ""
+        tags = "Unknown"
         if not full:
             artifact = f"serenity-report-{run['run_attempt']}"
             available = api(f"repos/{repo}/actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
@@ -125,12 +129,15 @@ def build(site, repo, branch, current_id):
                 elif (target / "index.html").is_file():
                     used += size
                     report = f"runs/{name}/"
+                    record = target / "run-tags.txt"
+                    # Reports from before the tags input have no record, and were all full regressions.
+                    tags = record.read_text(encoding="utf-8").strip() if record.is_file() else "Full regression"
                 else:
                     shutil.rmtree(target)
 
         if latest is None and run["head_branch"] == branch and run["event"] != "pull_request":
             latest = report
-        rows.append(table_row(run, conclusion, name, report))
+        rows.append(table_row(run, conclusion, name, report, tags))
 
     (site / "index.html").write_text(PAGE.format(branch=html.escape(branch), rows="\n".join(rows)), encoding="utf-8")
 

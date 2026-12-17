@@ -1,11 +1,20 @@
 name: Tests
+# "Requested", as tags that fail validation are replaced by the full regression.
+run-name: "${{ inputs.tags && format('Requested tags: {0}', inputs.tags) || 'Full regression' }}"
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
+  # Manual only for now. Uncomment to also run on pushes and pull requests, as a full regression.
+  # push:
+  #   branches: [master]
+  # pull_request:
+  #   branches: [master]
   workflow_dispatch:
+    inputs:
+      tags:
+        description: 'Tags, e.g. @smoke or "@REQ-003 and not @known-defect" without quotes. Empty or invalid runs the full regression.'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -31,20 +40,38 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Check requested tags
+        id: tags
+        env:
+          REQUESTED_TAGS: ${{ inputs.tags }}
+        run: python3 .github/scripts/resolve_tags.py
+
       - name: Show browser versions
         run: |
           google-chrome --version
           chromedriver --version
 
-      - name: Run regression suite
-        run: mvn -B -ntp clean verify -Dheadless.mode=true
+      # With no tags the option is left out, so the regression filter in the pom applies.
+      - name: Run tests
+        env:
+          TAG_FILTER: ${{ steps.tags.outputs.expression }}
+        run: mvn -B -ntp clean verify -Dheadless.mode=true ${TAG_FILTER:+"-Dcucumber.filter.tags=$TAG_FILTER"}
 
       # Maven passes when the tag filter matches nothing, even with -DfailIfNoTests=true.
       - name: Fail if no tests ran
         run: |
           if ! grep -qsE '<completed>[1-9]' target/failsafe-reports/failsafe-summary.xml; then
-            echo "::error::No tests ran"
+            echo "::error::No tests ran. No scenario matches that combination of tags."
             exit 1
+          fi
+
+      - name: Record what ran in the report
+        if: always()
+        env:
+          TAG_FILTER: ${{ steps.tags.outputs.expression }}
+        run: |
+          if [ -d target/site/serenity ]; then
+            echo "${TAG_FILTER:-Full regression}" > target/site/serenity/run-tags.txt
           fi
 
       # The name is read by .github/scripts/build_site.py.
