@@ -1,0 +1,58 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer commit supersedes a pull request's run. Runs on master and manual runs all finish.
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Show browser versions
+        run: |
+          google-chrome --version
+          chromedriver --version
+
+      - name: Run regression suite
+        run: mvn -B -ntp clean verify -Dheadless.mode=true
+
+      # Maven passes when the tag filter matches nothing, even with -DfailIfNoTests=true.
+      - name: Fail if no tests ran
+        run: |
+          if ! grep -qsE '<completed>[1-9]' target/failsafe-reports/failsafe-summary.xml; then
+            echo "::error::No tests ran"
+            exit 1
+          fi
+
+      # The name is read by .github/scripts/build_site.py.
+      - name: Upload Serenity report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: serenity-report-${{ github.run_attempt }}
+          path: target/site/serenity/
+          if-no-files-found: warn
+          retention-days: 90

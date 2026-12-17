@@ -6,6 +6,9 @@ with 8 further scenarios that document known defects.
 
 - [Traceability matrix](docs/TRACEABILITY.md)
 - [Known defects](docs/KNOWN_DEFECTS.md)
+- [Test reports](https://09ifes.github.io/sauce-demo/) ([latest on master](https://09ifes.github.io/sauce-demo/latest/))
+
+[![Tests](https://github.com/09ifes/sauce-demo/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/09ifes/sauce-demo/actions/workflows/tests.yml)
 
 ## Stack
 
@@ -42,6 +45,22 @@ Scenarios and features can also be run from IntelliJ's Cucumber plugin. Chrome o
 console logs `[BROWSER] Started ...` for every scenario. The plugin ignores the runner's tag filter, so running a whole
 feature or folder also runs its `@known-defect` scenarios, which fail. To leave them out, add
 `--tags "not @known-defect"` to that run configuration's program arguments.
+
+## Continuous integration
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| [Tests](.github/workflows/tests.yml) | Push to master, pull request to master, manual | Runs the regression suite in headless Chrome on Ubuntu and uploads the Serenity report, pass or fail |
+| [Publish reports](.github/workflows/publish-reports.yml) | Completion of Tests, manual | Rebuilds and deploys the report site |
+
+- **One-time setup:** in the repository, set Settings > Pages > Build and deployment > Source to **GitHub Actions**.
+- **Any branch:** Actions > Tests > Run workflow.
+- **History:** the site holds up to the last 20 runs, or fewer if they would pass the 1 GB Pages limit. Reports are kept
+  as artifacts for 90 days.
+- **Latest:** `/latest/` opens the report of the newest master run, or the run list if that run produced none.
+- **Forks:** their pull requests are tested but not published, so outside code cannot put content on the site.
+- **Empty runs:** the job fails if no tests ran, which Maven alone would pass.
+- **Public:** reports and their screenshots are visible to anyone, so never put real credentials in test data.
 
 ## Architecture
 
