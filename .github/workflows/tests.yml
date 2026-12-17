@@ -55,6 +55,17 @@ jobs:
           REQUESTED_TAGS: ${{ inputs.tags }}
         run: python3 .github/scripts/resolve_tags.py
 
+      # The runner image runs `chmod -R 777 /opt`, which removes the setuid bit from Edge's sandbox helper, so Edge
+      # exits on start. This restores what Microsoft's package ships, and is preferable to --no-sandbox.
+      - name: Repair Edge sandbox
+        if: matrix.browser == 'edge'
+        run: |
+          helper=/opt/microsoft/msedge/msedge-sandbox
+          stat -c 'Before: %A %U %n' "$helper"
+          sudo chown root:root "$helper"
+          sudo chmod 4755 "$helper"
+          stat -c 'After:  %A %U %n' "$helper"
+
       - name: Show browser versions
         env:
           BROWSER_UNDER_TEST: ${{ matrix.browser }}
@@ -121,7 +132,7 @@ jobs:
       queue: max # by default a waiting job is cancelled, which would mark that test run as cancelled
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -142,6 +153,20 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true # retried below
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      # deploy-pages looks for the artifact once, and sometimes cannot see one uploaded a second earlier:
+      # https://github.com/actions/deploy-pages/issues/451
+      - name: Wait before retrying deployment
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Retry deployment
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
